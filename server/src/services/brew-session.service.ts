@@ -22,5 +22,18 @@ export async function addBrewSession(recipeId: string, userId: string) {
         boilTime: recipe.boilTime,
         og: recipe.og,
         fg: recipe.fg,
+        ingredients: recipe.ingredients.map(({ type, name, amount, unit }) => ({
+            type,
+            name,
+            amount,
+            unit,
+        })),
+        steps: recipe.steps.map(
+            ({ position, name, expectedDurationMinutes }) => ({
+                position,
+                name,
+                expectedDurationMinutes,
+            }),
+        ),
     });
 }

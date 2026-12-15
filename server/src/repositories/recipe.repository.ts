@@ -2,7 +2,10 @@ import type { IngredientType } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 
 export async function findRecipeById(id: string) {
-    return await prisma.recipe.findUnique({ where: { id } });
+    return await prisma.recipe.findUnique({
+        where: { id },
+        include: { ingredients: true, steps: true },
+    });
 }
 
 export type NewRecipe = {
