@@ -5,6 +5,10 @@ export async function createTestBrewSession(userId: string, recipeId: string) {
         data: {
             currentUserId: userId,
             recipeId,
+            batchSize: 20,
+            boilTime: 60,
+            og: 1.05,
+            fg: 1.01,
         },
     });
     return testBrewSession;

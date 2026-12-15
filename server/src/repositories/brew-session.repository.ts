@@ -1,9 +1,35 @@
+import type { IngredientType } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 
-export async function createBrewSession(recipeId: string, userId: string) {
-    const currentUserId = userId;
+export type BrewSessionSnapshot = {
+    recipeId: string;
+    currentUserId: string;
+    batchSize: number;
+    boilTime: number;
+    og: number;
+    fg: number;
+    ingredients: {
+        type: IngredientType;
+        name: string;
+        amount: number;
+        unit: string;
+    }[];
+    steps: {
+        position: number;
+        name: string;
+        expectedDurationMinutes: number;
+    }[];
+};
+
+export async function createBrewSession(snapshot: BrewSessionSnapshot) {
+    const { ingredients, steps, ...scalars } = snapshot;
     return await prisma.brewSession.create({
-        data: { recipeId, currentUserId },
+        data: {
+            ...scalars,
+            ingredients: { create: ingredients },
+            steps: { create: steps },
+        },
+        include: { ingredients: true, steps: true },
     });
 }
 
