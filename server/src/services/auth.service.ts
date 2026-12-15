@@ -9,10 +9,12 @@ import {
 import {
     createUser,
     findUserByEmail,
+    findUserByRefreshTokenHash,
     updateUserRefreshToken,
 } from "../repositories/user.repository.js";
 
 export class InvalidCredentialsError extends Error {}
+export class InvalidRefreshTokenError extends Error {}
 
 // Hashed once at module load so a login with an unknown email still pays the
 // cost of a password verification, instead of returning early and leaking
@@ -44,6 +46,38 @@ export async function signup(email: string, password: string) {
     return {
         accessToken,
         refreshToken,
+        user: { id: user.id, email: user.email },
+    };
+}
+
+export async function refresh(refreshToken: string) {
+    const user = await findUserByRefreshTokenHash(
+        hashRefreshToken(refreshToken),
+    );
+
+    if (
+        !user?.refreshTokenExpiresAt ||
+        user.refreshTokenExpiresAt < new Date()
+    ) {
+        throw new InvalidRefreshTokenError();
+    }
+
+    const {
+        refreshToken: newRefreshToken,
+        refreshTokenHash,
+        refreshTokenExpiresAt,
+    } = createRefreshToken();
+    await updateUserRefreshToken(
+        user.id,
+        refreshTokenHash,
+        refreshTokenExpiresAt,
+    );
+
+    const accessToken = await signAccessToken(user.id);
+
+    return {
+        accessToken,
+        refreshToken: newRefreshToken,
         user: { id: user.id, email: user.email },
     };
 }

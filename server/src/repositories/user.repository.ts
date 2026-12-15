@@ -11,6 +11,10 @@ export async function findUserByEmail(email: string) {
     return await prisma.user.findUnique({ where: { email } });
 }
 
+export async function findUserByRefreshTokenHash(refreshTokenHash: string) {
+    return await prisma.user.findFirst({ where: { refreshTokenHash } });
+}
+
 export async function updateUserRefreshToken(
     userId: string,
     refreshTokenHash: string,

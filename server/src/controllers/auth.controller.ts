@@ -1,10 +1,16 @@
 import { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import * as z from "zod";
-import { loginSchema, signupSchema } from "../schemas/auth.schema.js";
+import {
+    loginSchema,
+    refreshSchema,
+    signupSchema,
+} from "../schemas/auth.schema.js";
 import {
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     login as loginService,
+    refresh as refreshService,
     signup as signupService,
 } from "../services/auth.service.js";
 
@@ -38,6 +44,22 @@ export const login = async (req: Request, res: Response) => {
             return res
                 .status(401)
                 .json({ message: "invalid email or password" });
+        } else if (error instanceof z.ZodError) {
+            return res.status(400).json({ message: error.issues[0].message });
+        }
+        return res.status(400).json({ message: (error as Error).message });
+    }
+};
+
+export const refresh = async (req: Request, res: Response) => {
+    try {
+        const { refreshToken } = refreshSchema.parse(req.body);
+        const result = await refreshService(refreshToken);
+
+        res.status(200).json(result);
+    } catch (error) {
+        if (error instanceof InvalidRefreshTokenError) {
+            return res.status(401).json({ message: "invalid refresh token" });
         } else if (error instanceof z.ZodError) {
             return res.status(400).json({ message: error.issues[0].message });
         }
