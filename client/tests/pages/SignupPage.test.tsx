@@ -21,6 +21,7 @@ describe("SignupPage", () => {
         signup.mockReset();
         vi.mocked(useAuthModule.useAuth).mockReturnValue({
             user: null,
+            accessToken: null,
             isLoading: false,
             signup,
             login: vi.fn(),

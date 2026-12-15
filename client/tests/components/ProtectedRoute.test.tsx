@@ -23,6 +23,7 @@ describe("ProtectedRoute", () => {
     it("shows a loading state while the session is being resolved", () => {
         vi.mocked(useAuthModule.useAuth).mockReturnValue({
             user: null,
+            accessToken: null,
             isLoading: true,
             signup: vi.fn(),
             login: vi.fn(),
@@ -37,6 +38,7 @@ describe("ProtectedRoute", () => {
     it("redirects to /login when there is no session", () => {
         vi.mocked(useAuthModule.useAuth).mockReturnValue({
             user: null,
+            accessToken: null,
             isLoading: false,
             signup: vi.fn(),
             login: vi.fn(),
@@ -51,6 +53,7 @@ describe("ProtectedRoute", () => {
     it("renders the protected content when there is a session", () => {
         vi.mocked(useAuthModule.useAuth).mockReturnValue({
             user: { id: "1", email: "brewer@mail.com" },
+            accessToken: "token-1",
             isLoading: false,
             signup: vi.fn(),
             login: vi.fn(),

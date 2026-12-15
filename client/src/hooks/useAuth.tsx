@@ -23,6 +23,7 @@ type AuthState = {
 
 type AuthContextValue = {
     user: AuthSession["user"] | null;
+    accessToken: string | null;
     isLoading: boolean;
     signup: (email: string, password: string) => Promise<void>;
     login: (email: string, password: string) => Promise<void>;
@@ -77,6 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         <AuthContext.Provider
             value={{
                 user: state?.user ?? null,
+                accessToken: state?.accessToken ?? null,
                 isLoading,
                 signup,
                 login,
