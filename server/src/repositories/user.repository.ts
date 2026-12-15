@@ -6,3 +6,18 @@ export async function createUser(user: Prisma.UserCreateInput) {
         data: user,
     });
 }
+
+export async function findUserByEmail(email: string) {
+    return await prisma.user.findUnique({ where: { email } });
+}
+
+export async function updateUserRefreshToken(
+    userId: string,
+    refreshTokenHash: string,
+    refreshTokenExpiresAt: Date,
+) {
+    return await prisma.user.update({
+        where: { id: userId },
+        data: { refreshTokenHash, refreshTokenExpiresAt },
+    });
+}
