@@ -1,11 +1,16 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../src/lib/prisma.js";
+import { createTestUser } from "./user.factory.js";
 
 let count = 0;
 
 export async function createTestRecipe(
     overrides?: Partial<Prisma.RecipeCreateInput>,
 ) {
+    const importedBy = overrides?.importedBy ?? {
+        connect: { id: (await createTestUser()).id },
+    };
+
     const testRecipe = await prisma.recipe.create({
         data: {
             name: `testRecipe ${count++}`,
@@ -15,6 +20,7 @@ export async function createTestRecipe(
             og: 1.05,
             fg: 1.01,
             ...overrides,
+            importedBy,
         },
     });
     return testRecipe;

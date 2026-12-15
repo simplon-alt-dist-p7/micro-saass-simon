@@ -22,20 +22,23 @@ model User {
   refreshTokenExpiresAt DateTime?
   brewSessions BrewSession[]
   annotations  Annotation[]
+  importedRecipes Recipe[]
 
 }
 
 model Recipe {
-  id           String        @id @default(uuid())
-  name         String        @unique
-  style        String
-  batchSize    Float
-  boilTime     Int
-  og           Float
-  fg           Float
-  ingredients  RecipeIngredient[]
-  steps        RecipeStep[]
-  brewSessions BrewSession[]
+  id               String        @id @default(uuid())
+  name             String        @unique
+  style            String
+  batchSize        Float
+  boilTime         Int
+  og               Float
+  fg               Float
+  importedByUserId String
+  importedBy       User          @relation(fields: [importedByUserId], references: [id])
+  ingredients      RecipeIngredient[]
+  steps            RecipeStep[]
+  brewSessions     BrewSession[]
 }
 
 model RecipeIngredient {
