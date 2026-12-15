@@ -10,6 +10,7 @@ import {
     InvalidCredentialsError,
     InvalidRefreshTokenError,
     login as loginService,
+    logout as logoutService,
     refresh as refreshService,
     signup as signupService,
 } from "../services/auth.service.js";
@@ -49,6 +50,14 @@ export const login = async (req: Request, res: Response) => {
         }
         return res.status(400).json({ message: (error as Error).message });
     }
+};
+
+export const logout = async (req: Request, res: Response) => {
+    if (!req.user) {
+        return res.status(401).json({ message: "failed to resolve user" });
+    }
+    await logoutService(req.user.id);
+    res.status(204).send();
 };
 
 export const refresh = async (req: Request, res: Response) => {

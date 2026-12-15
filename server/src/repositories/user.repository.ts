@@ -25,3 +25,10 @@ export async function updateUserRefreshToken(
         data: { refreshTokenHash, refreshTokenExpiresAt },
     });
 }
+
+export async function revokeUserRefreshToken(userId: string) {
+    return await prisma.user.update({
+        where: { id: userId },
+        data: { refreshTokenHash: null, refreshTokenExpiresAt: null },
+    });
+}

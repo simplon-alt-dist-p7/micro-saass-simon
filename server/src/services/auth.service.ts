@@ -10,6 +10,7 @@ import {
     createUser,
     findUserByEmail,
     findUserByRefreshTokenHash,
+    revokeUserRefreshToken,
     updateUserRefreshToken,
 } from "../repositories/user.repository.js";
 
@@ -80,6 +81,10 @@ export async function refresh(refreshToken: string) {
         refreshToken: newRefreshToken,
         user: { id: user.id, email: user.email },
     };
+}
+
+export async function logout(userId: string) {
+    await revokeUserRefreshToken(userId);
 }
 
 export async function login(email: string, password: string) {
