@@ -21,6 +21,39 @@ describe("POST /api/v1/brew-sessions", () => {
         expect(response.body.startedAt).not.toBeNull();
     });
 
+    it("snapshots the recipe metrics onto the brew session", async () => {
+        const testUser = await createTestUser();
+        const testRecipe = await createTestRecipe({
+            batchSize: 23,
+            boilTime: 75,
+            og: 1.06,
+            fg: 1.012,
+        });
+        const accessToken = await signAccessToken(testUser.id);
+        const response = await request(app)
+            .post("/api/v1/brew-sessions")
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({ recipeId: testRecipe.id });
+
+        expect(response.status).toBe(201);
+        expect(response.body.batchSize).toBe(23);
+        expect(response.body.boilTime).toBe(75);
+        expect(response.body.og).toBe(1.06);
+        expect(response.body.fg).toBe(1.012);
+    });
+
+    it("rejects a request for a recipe that does not exist", async () => {
+        const testUser = await createTestUser();
+        const accessToken = await signAccessToken(testUser.id);
+        const response = await request(app)
+            .post("/api/v1/brew-sessions")
+            .set("Authorization", `Bearer ${accessToken}`)
+            .send({ recipeId: "00000000-0000-0000-0000-000000000000" });
+
+        expect(response.status).toBe(404);
+        expect(response.body.message).toBe("recipe not found");
+    });
+
     it("tries to create a brew session with an already active session", async () => {
         const testUser = await createTestUser();
         const testRecipe = await createTestRecipe();

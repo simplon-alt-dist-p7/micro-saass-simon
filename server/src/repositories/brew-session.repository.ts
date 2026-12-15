@@ -1,10 +1,16 @@
 import { prisma } from "../lib/prisma.js";
 
-export async function createBrewSession(recipeId: string, userId: string) {
-    const currentUserId = userId;
-    return await prisma.brewSession.create({
-        data: { recipeId, currentUserId },
-    });
+export type BrewSessionSnapshot = {
+    recipeId: string;
+    currentUserId: string;
+    batchSize: number;
+    boilTime: number;
+    og: number;
+    fg: number;
+};
+
+export async function createBrewSession(snapshot: BrewSessionSnapshot) {
+    return await prisma.brewSession.create({ data: snapshot });
 }
 
 export async function findActiveBrewSessionByUserId(userId: string) {

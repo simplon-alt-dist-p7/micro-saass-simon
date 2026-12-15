@@ -9,6 +9,11 @@ export async function createTestRecipe(
     const testRecipe = await prisma.recipe.create({
         data: {
             name: `testRecipe ${count++}`,
+            style: "American IPA",
+            batchSize: 20,
+            boilTime: 60,
+            og: 1.05,
+            fg: 1.01,
             ...overrides,
         },
     });

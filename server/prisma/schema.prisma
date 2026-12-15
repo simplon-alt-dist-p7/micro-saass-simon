@@ -7,6 +7,13 @@ datasource db {
   provider = "postgresql"
 }
 
+enum IngredientType {
+  FERMENTABLE
+  HOP
+  YEAST
+  MISC
+}
+
 model User {
   id           String        @id @default(uuid())
   email String @unique
@@ -14,13 +21,41 @@ model User {
   refreshTokenHash String?
   refreshTokenExpiresAt DateTime?
   brewSessions BrewSession[]
+  annotations  Annotation[]
 
 }
 
 model Recipe {
   id           String        @id @default(uuid())
   name         String        @unique
+  style        String
+  batchSize    Float
+  boilTime     Int
+  og           Float
+  fg           Float
+  ingredients  RecipeIngredient[]
+  steps        RecipeStep[]
   brewSessions BrewSession[]
+}
+
+model RecipeIngredient {
+  id       String         @id @default(uuid())
+  recipeId String
+  recipe   Recipe         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  type     IngredientType
+  name     String
+  amount   Float
+  unit     String
+}
+
+model RecipeStep {
+  recipeId                String
+  recipe                  Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  position                Int
+  name                    String
+  expectedDurationMinutes Int
+
+  @@id([recipeId, position])
 }
 
 model BrewSession {
@@ -31,4 +66,45 @@ model BrewSession {
   user          User      @relation(fields: [currentUserId], references: [id])
   startedAt     DateTime  @default(now())
   endedAt       DateTime?
+
+  batchSize Float
+  boilTime  Int
+  og        Float
+  fg        Float
+
+  ingredients BrewIngredient[]
+  steps       BrewStep[]
+}
+
+model BrewIngredient {
+  id            String         @id @default(uuid())
+  brewSessionId String
+  brewSession   BrewSession    @relation(fields: [brewSessionId], references: [id], onDelete: Cascade)
+  type          IngredientType
+  name          String
+  amount        Float
+  unit          String
+}
+
+model BrewStep {
+  id                      String    @id @default(uuid())
+  brewSessionId           String
+  brewSession             BrewSession @relation(fields: [brewSessionId], references: [id], onDelete: Cascade)
+  position                Int
+  name                    String
+  expectedDurationMinutes Int
+  completedAt             DateTime?
+  annotations             Annotation[]
+
+  @@unique([brewSessionId, position])
+}
+
+model Annotation {
+  id         String   @id @default(uuid())
+  brewStepId String
+  brewStep   BrewStep @relation(fields: [brewStepId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  content    String
+  createdAt  DateTime @default(now())
 }
