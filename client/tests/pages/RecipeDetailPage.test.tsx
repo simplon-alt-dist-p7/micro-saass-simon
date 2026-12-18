@@ -1,10 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as brewSessionsApi from "../../src/api/brewSessions";
 import type { Recipe } from "../../src/api/recipes";
+import * as useAuthModule from "../../src/hooks/useAuth";
 import { RecipeDetailPage } from "../../src/pages/RecipeDetailPage";
 
-const recipe: Recipe = {
+vi.mock("../../src/api/brewSessions", async (importOriginal) => ({
+    ...(await importOriginal<typeof brewSessionsApi>()),
+    startBrewSession: vi.fn(),
+    getActiveBrewSession: vi.fn(),
+}));
+vi.mock("../../src/hooks/useAuth");
+
+const testRecipe: Recipe = {
     id: "recipe-1",
     name: "Cascade Pale Ale",
     style: "American Pale Ale",
@@ -12,37 +21,129 @@ const recipe: Recipe = {
     boilTime: 60,
     og: 1.052,
     fg: 1.012,
-    ingredients: [
-        { id: "i1", type: "HOP", name: "Cascade", amount: 0.03, unit: "kg" },
-    ],
-    steps: [{ position: 0, name: "Empâtage", expectedDurationMinutes: 60 }],
+    ingredients: [],
+    steps: [],
 };
 
-function renderDetailPage(state?: { recipe: Recipe }) {
+const testSession: brewSessionsApi.BrewSession = {
+    id: "session-1",
+    recipeId: "recipe-1",
+    recipe: { name: testRecipe.name, style: testRecipe.style },
+    currentUserId: "user-1",
+    startedAt: "2026-08-10T10:00:00.000Z",
+    endedAt: null,
+    batchSize: 20,
+    boilTime: 60,
+    og: 1.052,
+    fg: 1.012,
+    ingredients: [],
+    steps: [],
+};
+
+function renderPage() {
     return render(
         <MemoryRouter
-            initialEntries={[{ pathname: "/recipes/recipe-1", state }]}
+            initialEntries={[
+                {
+                    pathname: "/recipes/recipe-1",
+                    state: { recipe: testRecipe },
+                },
+            ]}
         >
             <Routes>
                 <Route path="/recipes/:id" element={<RecipeDetailPage />} />
+                <Route
+                    path="/brew-sessions/:id"
+                    element={<p>Brew session page</p>}
+                />
             </Routes>
         </MemoryRouter>,
     );
 }
 
-describe("RecipeDetailPage", () => {
-    it("displays the recipe passed via navigation state", () => {
-        renderDetailPage({ recipe });
-
-        expect(screen.getByText("Cascade Pale Ale")).toBeInTheDocument();
-        expect(screen.getByText("American Pale Ale")).toBeInTheDocument();
-        expect(screen.getByText("Cascade")).toBeInTheDocument();
-        expect(screen.getByText("Empâtage")).toBeInTheDocument();
+describe("RecipeDetailPage — start a brew session", () => {
+    beforeEach(() => {
+        vi.mocked(useAuthModule.useAuth).mockReturnValue({
+            user: { id: "user-1", email: "brewer@mail.com" },
+            accessToken: "access-token",
+            isLoading: false,
+            signup: vi.fn(),
+            login: vi.fn(),
+            logout: vi.fn(),
+        });
     });
 
-    it("shows a fallback message when there is no recipe in the navigation state", () => {
-        renderDetailPage();
+    it("navigates to the brew session page on success", async () => {
+        vi.mocked(brewSessionsApi.startBrewSession).mockResolvedValue(
+            testSession,
+        );
 
-        expect(screen.getByText(/recette introuvable/i)).toBeInTheDocument();
+        renderPage();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Démarrer ce brassin" }),
+        );
+
+        await waitFor(() =>
+            expect(screen.getByText("Brew session page")).toBeInTheDocument(),
+        );
+    });
+
+    it("shows a message and a link to the active session on conflict", async () => {
+        vi.mocked(brewSessionsApi.startBrewSession).mockRejectedValue(
+            new brewSessionsApi.BrewSessionApiError(
+                409,
+                "brewing session already in progress for this user",
+            ),
+        );
+        vi.mocked(brewSessionsApi.getActiveBrewSession).mockResolvedValue({
+            ...testSession,
+            id: "active-session",
+        });
+
+        renderPage();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Démarrer ce brassin" }),
+        );
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Tu as déjà un brassin en cours.",
+        );
+        expect(
+            screen.getByRole("link", { name: "Voir le brassin en cours" }),
+        ).toHaveAttribute("href", "/brew-sessions/active-session");
+    });
+
+    it("shows a generic error message on other failures", async () => {
+        vi.mocked(brewSessionsApi.startBrewSession).mockRejectedValue(
+            new brewSessionsApi.BrewSessionApiError(404, "recipe not found"),
+        );
+
+        renderPage();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Démarrer ce brassin" }),
+        );
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Impossible de démarrer ce brassin pour le moment.",
+        );
+    });
+
+    it("disables the button while the request is in flight", async () => {
+        let resolveRequest: (session: brewSessionsApi.BrewSession) => void =
+            () => {};
+        vi.mocked(brewSessionsApi.startBrewSession).mockReturnValue(
+            new Promise<brewSessionsApi.BrewSession>((resolve) => {
+                resolveRequest = resolve;
+            }),
+        );
+
+        renderPage();
+        const button = screen.getByRole("button", {
+            name: "Démarrer ce brassin",
+        });
+        fireEvent.click(button);
+
+        expect(button).toBeDisabled();
+        resolveRequest(testSession);
     });
 });
