@@ -33,8 +33,22 @@ export async function createBrewSession(snapshot: BrewSessionSnapshot) {
     });
 }
 
+const sessionDetailInclude = {
+    recipe: { select: { name: true, style: true } },
+    ingredients: true,
+    steps: true,
+} as const;
+
 export async function findActiveBrewSessionByUserId(userId: string) {
     return await prisma.brewSession.findFirst({
         where: { currentUserId: userId, endedAt: null },
+        include: sessionDetailInclude,
+    });
+}
+
+export async function findBrewSessionById(id: string) {
+    return await prisma.brewSession.findUnique({
+        where: { id },
+        include: sessionDetailInclude,
     });
 }
