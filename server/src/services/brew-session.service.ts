@@ -1,6 +1,7 @@
 import {
     createBrewSession,
     findActiveBrewSessionByUserId,
+    findBrewSessionById,
 } from "../repositories/brew-session.repository.js";
 import { findRecipeById } from "../repositories/recipe.repository.js";
 
@@ -36,4 +37,16 @@ export async function addBrewSession(recipeId: string, userId: string) {
             }),
         ),
     });
+}
+
+export async function getActiveBrewSession(userId: string) {
+    return await findActiveBrewSessionByUserId(userId);
+}
+
+export async function getBrewSessionById(id: string, userId: string) {
+    const session = await findBrewSessionById(id);
+    if (!session || session.currentUserId !== userId) {
+        return undefined;
+    }
+    return session;
 }

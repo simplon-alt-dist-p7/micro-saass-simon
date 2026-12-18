@@ -1,6 +1,13 @@
-import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+    BrewSessionApiError,
+    getActiveBrewSession,
+    startBrewSession,
+} from "../api/brewSessions";
 import type { Recipe } from "../api/recipes";
 import { AppHeader } from "../components/AppHeader";
+import { useAuth } from "../hooks/useAuth";
 
 const INGREDIENT_TYPE_LABELS: Record<
     Recipe["ingredients"][number]["type"],
@@ -12,9 +19,48 @@ const INGREDIENT_TYPE_LABELS: Record<
     MISC: "Divers",
 };
 
+type StartBrewSessionError = {
+    message: string;
+    activeSessionId?: string;
+};
+
 export const RecipeDetailPage = () => {
     const location = useLocation();
+    const navigate = useNavigate();
+    const { accessToken } = useAuth();
     const recipe = (location.state as { recipe?: Recipe } | null)?.recipe;
+    const [isStarting, setIsStarting] = useState(false);
+    const [startError, setStartError] = useState<StartBrewSessionError | null>(
+        null,
+    );
+
+    const handleStartBrewSession = async () => {
+        if (!recipe || !accessToken) return;
+
+        setStartError(null);
+        setIsStarting(true);
+        try {
+            const session = await startBrewSession(recipe.id, accessToken);
+            navigate(`/brew-sessions/${session.id}`);
+        } catch (error) {
+            if (error instanceof BrewSessionApiError && error.status === 409) {
+                const activeSessionId = await getActiveBrewSession(accessToken)
+                    .then((active) => active.id)
+                    .catch(() => undefined);
+                setStartError({
+                    message: "Tu as déjà un brassin en cours.",
+                    activeSessionId,
+                });
+            } else {
+                setStartError({
+                    message:
+                        "Impossible de démarrer ce brassin pour le moment.",
+                });
+            }
+        } finally {
+            setIsStarting(false);
+        }
+    };
 
     if (!recipe) {
         return (
@@ -115,6 +161,33 @@ export const RecipeDetailPage = () => {
                                 </li>
                             ))}
                         </ol>
+                    </div>
+
+                    <div className="rounded-xl bg-neutre p-6 text-on-neutre">
+                        {startError && (
+                            <p
+                                role="alert"
+                                className="mb-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger"
+                            >
+                                {startError.message}{" "}
+                                {startError.activeSessionId && (
+                                    <Link
+                                        to={`/brew-sessions/${startError.activeSessionId}`}
+                                        className="underline"
+                                    >
+                                        Voir le brassin en cours
+                                    </Link>
+                                )}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleStartBrewSession}
+                            disabled={isStarting}
+                            className="min-h-11 w-full rounded-md bg-accent-strong font-medium text-white disabled:opacity-60"
+                        >
+                            {isStarting ? "Démarrage…" : "Démarrer ce brassin"}
+                        </button>
                     </div>
                 </div>
             </main>
